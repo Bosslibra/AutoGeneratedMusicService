@@ -1,0 +1,35 @@
+# Development with hot reload:   docker compose -f compose.dev.yml up --build
+# Backend  http://localhost:8080/api/docs   Frontend http://localhost:5173
+services:
+  backend:
+    build:
+      context: .
+      target: backend-base
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      AGMS_STATIC_DIR: /nonexistent
+    ports:
+      - "127.0.0.1:8080:8000"
+    volumes:
+      - ./backend:/app
+      - ./data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+  frontend:
+    image: node:22-slim
+    working_dir: /web
+    command: sh -c "npm ci && npm run dev"
+    environment:
+      AGMS_API_TARGET: http://backend:8000
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./frontend:/web
+      - frontend_node_modules:/web/node_modules
+    depends_on:
+      - backend
+volumes:
+  frontend_node_modules:

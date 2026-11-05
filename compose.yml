@@ -1,0 +1,19 @@
+# Production: one container (API + built frontend + background worker).
+#   docker compose up -d --build
+services:
+  app:
+    build:
+      context: .
+      target: prod
+    image: agms:latest
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "127.0.0.1:${AGMS_PORT:-8080}:8000"   # local only; put a reverse proxy + auth in front for a VPS
+    volumes:
+      - ./data:/data                           # database + all media (survives rebuilds)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach ACE-Step running on the host
+    user: "${AGMS_UID:-1000}:${AGMS_GID:-1000}"

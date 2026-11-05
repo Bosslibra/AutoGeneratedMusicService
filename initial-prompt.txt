@@ -1,0 +1,795 @@
+# Project: AI Music Production & Distribution Platform
+
+Act as a senior software architect, Python engineer, and product developer.
+
+I want you to design and build a complete application that automates the production of AI-generated music for commercial distribution on platforms such as Spotify, Apple Music, Deezer and other streaming services.
+
+The objective is to create a mostly autonomous music production operation that can generate original music, process it, organize it into releases, create metadata and prepare everything for distribution.
+
+This is intended to be a real side business. Minimize my recurring manual work while maintaining sufficient quality and originality to build a sustainable music catalogue.
+
+**The overriding principle is simplicity, reliability and low maintenance.**
+
+I do not want an unnecessarily sophisticated autonomous system that consumes excessive hardware resources, introduces operational complexity or requires constant attention.
+
+Build the smallest reliable system that achieves the objectives.
+
+---
+
+# 1. Core objectives
+
+Build a system capable of:
+
+1. Generating original AI music in configurable genres.
+2. Producing music in batches rather than one track at a time.
+3. Automatically processing and mastering generated audio.
+4. Detecting duplicates, low-quality tracks, clipping, silence and audio artifacts.
+5. Generating track titles, album titles, descriptions and metadata.
+6. Managing artist identities and distinct music brands.
+7. Providing a human approval workflow.
+8. Preparing releases for music distributors.
+9. Tracking releases, streams and royalties where integrations permit.
+10. Managing the entire operation from a single dashboard.
+
+The system should be modular enough to integrate additional AI music generators, audio processors and distributors without rewriting the application.
+
+---
+
+# 2. Hardware and infrastructure constraints
+
+My available hardware:
+
+- NVIDIA GTX 1070 with 8 GB VRAM.
+- Windows development environment.
+- No dedicated modern AI GPU.
+
+Design the application around these constraints.
+
+Requirements:
+
+- Do not assume modern generative audio models can run efficiently on my hardware.
+- Prefer cloud-based APIs for computationally expensive AI generation.
+- Perform audio processing, normalization, validation and fingerprinting locally using CPU-compatible tools.
+- Use cloud APIs only when they provide a meaningful advantage.
+- Keep API costs as low as possible.
+- Avoid GPU-dependent services.
+- Never require purchasing additional hardware for the MVP.
+
+The application must also be deployable on a standard Linux VPS.
+
+Do not make the application dependent on the GTX 1070.
+
+---
+
+# 3. Technology stack
+
+Use the following preferred technology stack:
+
+### Backend
+- Python 3.12+
+- FastAPI
+- Pydantic
+- SQLAlchemy
+
+### Frontend
+- React
+- TypeScript
+- Tailwind CSS
+- shadcn/ui
+
+### Database
+- SQLite initially.
+- Keep the architecture compatible with PostgreSQL for future migration.
+
+### Audio processing
+- FFmpeg
+- librosa
+- pyloudnorm
+- Other lightweight CPU-compatible libraries when necessary.
+
+### Background processing
+Use a lightweight persistent background-task solution.
+
+A simple database-backed task queue or lightweight worker is preferred.
+
+Use Redis and Celery only if there is a demonstrated need. Do not introduce infrastructure simply because it is common in larger systems.
+
+### Deployment
+- Docker
+- Docker Compose
+
+### Configuration
+- Environment variables.
+- `.env` files.
+- YAML configuration files where appropriate.
+
+Avoid unnecessary technologies and dependencies.
+
+---
+
+# 4. Docker and deployment requirements
+
+Docker is mandatory.
+
+Docker Compose must be the standard way to run and deploy the application.
+
+Requirements:
+
+- Backend runs in a Docker container.
+- Frontend runs in a Docker container, using a production build.
+- Background worker runs in a separate container if required.
+- SQLite database uses persistent storage.
+- Generated media uses persistent Docker volumes.
+- FFmpeg and audio-processing dependencies are installed inside the appropriate container.
+- Configuration is managed through environment variables and `.env` files.
+- Containers include appropriate health checks.
+- Use restart policies where appropriate.
+- Containers must be rebuildable without losing application data.
+- Include a `.dockerignore`.
+- Include production and development Docker Compose configurations.
+- Development configuration should support frontend and backend hot reload.
+- Include clear setup, update, backup and restore instructions.
+
+The application must be deployable on:
+
+1. My local Windows PC using Docker Desktop.
+2. A standard Linux VPS using Docker Engine and Docker Compose.
+
+Do not require:
+- Kubernetes.
+- Docker Swarm.
+- External orchestration platforms.
+- GPU access.
+- Unnecessary infrastructure services.
+
+Keep deployment lightweight.
+
+Use a predictable persistent media directory structure for artists, batches, tracks and releases.
+
+The database and media storage must be independent of the container lifecycle.
+
+Include backup procedures for both the database and media files.
+
+---
+
+# 5. Music generation engine
+
+Create an abstraction layer called `MusicGenerationProvider`.
+
+It must support different providers through a common interface.
+
+Investigate suitable solutions, including:
+
+- MusicGen / AudioCraft.
+- Stable Audio.
+- Suno, only through officially supported integrations if available.
+- Udio, only through officially supported integrations if available.
+- Other commercially usable music-generation APIs.
+
+For each provider, document:
+
+- Commercial usage rights.
+- API availability.
+- Pricing.
+- Generation limits.
+- Audio quality.
+- Licensing restrictions.
+- Technical limitations.
+- Supported generation parameters.
+
+Do not implement unofficial API scraping or mechanisms that violate provider terms.
+
+Prioritize providers based on:
+
+1. Commercial licensing.
+2. Audio quality.
+3. Cost.
+4. API availability.
+5. Ease of integration.
+6. Reliability.
+
+The generation engine must support configurable parameters:
+
+- Genre.
+- Subgenre.
+- Mood.
+- Tempo.
+- Duration.
+- Instrumentation.
+- Energy.
+- Complexity.
+- Prompt templates.
+- Negative prompts, where supported.
+
+Example genres:
+
+- Lo-fi hip hop.
+- Ambient.
+- Sleep music.
+- Meditation.
+- Nature-inspired soundscapes.
+- Cinematic ambient.
+- Piano instrumentals.
+- Relaxing background music.
+
+Support batch generation with configurable quantities.
+
+The system must handle asynchronous generation, provider rate limits, failed requests and retries.
+
+Preserve generation parameters and original prompts for every track.
+
+---
+
+# 6. Audio processing pipeline
+
+Implement an automated processing pipeline for every generated track.
+
+Operations should include:
+
+- File format validation.
+- Sample rate inspection.
+- Bit depth inspection.
+- Loudness analysis.
+- Peak analysis.
+- Clipping detection.
+- Silence detection.
+- Loudness normalization.
+- Fade-in and fade-out.
+- Optional EQ and compression.
+- Stereo analysis.
+- Duration validation.
+- Audio artifact detection where feasible.
+- Export to distributor-compatible formats.
+
+Keep original generated audio unchanged.
+
+All processing must be reproducible and logged.
+
+Allow configurable processing profiles for different genres.
+
+Do not aggressively normalize or process audio simply to meet arbitrary loudness targets.
+
+Preserve audio quality and dynamics.
+
+The system should support reprocessing a track without generating it again.
+
+---
+
+# 7. Quality control
+
+Implement a quality-control subsystem.
+
+Each track should receive a quality report containing:
+
+- Technical audio validation.
+- Duration validation.
+- Loudness measurements.
+- Peak measurements.
+- Clipping detection.
+- Silence detection.
+- Duplicate similarity score.
+- Potential artifacts.
+- Processing history.
+
+Use audio fingerprints and similarity analysis to identify duplicated or excessively similar tracks.
+
+Implement configurable acceptance thresholds.
+
+Tracks should receive one of these statuses:
+
+- Generated.
+- Processing.
+- Awaiting review.
+- Approved.
+- Rejected.
+- Failed.
+
+The system must never automatically publish tracks that fail validation.
+
+Provide an integrated audio player in the dashboard.
+
+Allow me to listen to tracks, compare them and approve or reject them easily.
+
+The goal is to minimize manual technical inspection.
+
+Automated quality checks should handle technical validation, while I make the final creative decision.
+
+---
+
+# 8. Metadata generation
+
+Implement a `MetadataGenerationProvider` abstraction.
+
+Use an inexpensive LLM API for metadata generation.
+
+Generate:
+
+- Track titles.
+- Album titles.
+- Artist metadata.
+- Genre.
+- Subgenre.
+- Track descriptions.
+- Album descriptions.
+- Release titles.
+- Suggested track ordering.
+
+Metadata should be consistent with each artist's musical identity.
+
+Avoid generic or repetitive titles.
+
+Support batch metadata generation to reduce API calls and costs.
+
+All metadata must be editable before release approval.
+
+Do not generate misleading artist identities, impersonate real musicians or use copyrighted characters, artwork or recognizable artist branding.
+
+---
+
+# 9. Artwork management
+
+I do NOT need automatic artwork generation.
+
+I will find and provide album artwork manually.
+
+The application must simply:
+
+- Allow manual artwork uploads.
+- Preview artwork alongside tracks and releases.
+- Associate artwork with the correct artist and release.
+- Validate image dimensions and formats against distributor requirements.
+- Store artwork in the correct release directory.
+- Include artwork in distributor-ready export packages.
+
+Do not implement an image-generation provider.
+
+Do not introduce image-generation API costs.
+
+---
+
+# 10. Artist and label management
+
+The application must support multiple artist identities and music brands.
+
+Each artist should have:
+
+- Name.
+- Description.
+- Genre preferences.
+- Musical identity.
+- Prompt templates.
+- Audio-processing profile.
+- Release strategy.
+- Catalogue.
+- Release history.
+
+I want to manage several independent music brands from one application.
+
+Example:
+
+- Artist A: Lo-fi study music.
+- Artist B: Atmospheric ambient.
+- Artist C: Sleep and meditation.
+
+Each artist must have an independent catalogue and release history.
+
+Allow reusable configurations so that creating new production batches requires minimal effort.
+
+---
+
+# 11. Batch automation
+
+This is one of the most important requirements.
+
+Implement a batch orchestrator.
+
+Example workflow:
+
+1. Select artist.
+2. Select music genre.
+3. Select musical direction.
+4. Configure generation quantity.
+5. Generate tracks.
+6. Save generated audio.
+7. Process each track.
+8. Run quality checks.
+9. Generate metadata.
+10. Organize approved tracks into a proposed release.
+11. Wait for human approval.
+12. Export the release package.
+
+The pipeline must support:
+
+- Pause and resume.
+- Retry failed tasks.
+- Configurable concurrency.
+- Progress monitoring.
+- Cancellation.
+- Error recovery.
+- Persistent job state.
+- Idempotent operations.
+
+Avoid regenerating successful tracks when restarting an interrupted batch.
+
+The system must preserve all completed work.
+
+Make batch configuration reusable through saved presets.
+
+---
+
+# 12. Release management
+
+Create a release management module.
+
+A release can contain:
+
+- One single.
+- An EP.
+- A full album.
+
+Features:
+
+- Automatically organize approved tracks into proposed releases.
+- Generate track listings.
+- Validate artwork specifications.
+- Validate metadata completeness.
+- Export distributor-ready packages.
+- Maintain release status and distribution history.
+- Support configurable release dates.
+
+Investigate distributors such as:
+
+- DistroKid.
+- TuneCore.
+- CD Baby.
+
+Important: do not assume distributors offer public APIs for uploading releases.
+
+Where no supported API exists, generate a complete export package that can be uploaded manually.
+
+Do not automate browser interactions that violate distributor terms.
+
+The export package should contain:
+
+- Final audio files.
+- Artwork.
+- Track metadata.
+- Album metadata.
+- Track listing.
+- Release information document.
+- Any additional files required by the selected distributor.
+
+The application should validate the package before export.
+
+---
+
+# 13. Dashboard and user experience
+
+Build a modern, clean dashboard.
+
+The interface should be simple and intuitive.
+
+Main dashboard statistics:
+
+- Total generated tracks.
+- Tracks awaiting review.
+- Approved tracks.
+- Rejected tracks.
+- Releases prepared.
+- Releases published.
+- Total generation expenditure.
+- Estimated royalties, where data is available.
+
+Create the following sections:
+
+1. Overview.
+2. Artists.
+3. Music generation.
+4. Production batches.
+5. Audio review.
+6. Track catalogue.
+7. Albums and releases.
+8. Analytics.
+9. Settings.
+
+The interface should make batch operations easy.
+
+Example:
+
+I should be able to select an artist, choose a genre, configure generation parameters, request 20 tracks and let the system process the entire batch.
+
+I should then receive a notification when the batch is ready for review.
+
+Provide clear progress indicators and understandable error messages.
+
+Avoid unnecessary interface complexity.
+
+---
+
+# 14. Cost management
+
+Cost control is a priority.
+
+Track:
+
+- Music generation expenditure.
+- Metadata generation expenditure.
+- Distributor costs.
+- Cost per generated track.
+- Cost per approved track.
+- Cost per release.
+- Monthly operating expenditure.
+
+Allow configurable monthly spending limits.
+
+Before executing a batch, display its estimated cost.
+
+Never initiate an expensive generation job without displaying the estimated expenditure.
+
+Track actual API costs wherever provider information permits.
+
+If exact costs cannot be retrieved automatically, allow manual configuration of provider pricing.
+
+Include a cost-per-approved-track metric.
+
+For example, if a batch generates 20 tracks for €10 but only 5 are approved, the effective production cost is €2 per approved track.
+
+This metric is particularly important for evaluating business profitability.
+
+Prefer predictable pricing and avoid unnecessary subscriptions.
+
+---
+
+# 15. Scheduling and notifications
+
+Implement optional scheduling.
+
+Examples:
+
+- Generate a batch automatically every week.
+- Process generated tracks automatically.
+- Generate metadata automatically.
+- Notify me when a batch is ready for review.
+- Prepare release packages after approval.
+
+Scheduling must be optional and configurable.
+
+I must be able to pause or disable automation easily.
+
+Use lightweight scheduling mechanisms.
+
+Do not introduce complicated autonomous agents.
+
+Notifications can initially be implemented through the dashboard, with optional email integration in the future.
+
+---
+
+# 16. Analytics and revenue tracking
+
+Implement a basic analytics module.
+
+Track:
+
+- Generated tracks.
+- Approved tracks.
+- Released tracks.
+- Release dates.
+- Generation costs.
+- Distributor costs.
+- Streaming statistics where available.
+- Estimated royalties where available.
+- Revenue by artist.
+- Revenue by release.
+
+Investigate official analytics integrations and available APIs.
+
+Do not invent streaming or royalty figures.
+
+Clearly distinguish between actual reported revenue and estimates.
+
+If automatic integrations are unavailable, allow manual data imports through CSV.
+
+Include simple charts to monitor catalogue performance.
+
+Avoid spending excessive development time on advanced analytics in the MVP.
+
+---
+
+# 17. Legal and commercial considerations
+
+This is a commercial project.
+
+Build explicit checks and documentation around:
+
+- Commercial usage rights.
+- AI-generated content disclosure where required.
+- Distribution platform policies.
+- Copyright and ownership.
+- Duplicate and spam detection.
+- Metadata accuracy.
+- Royalty eligibility.
+
+Do not implement:
+
+- Artificial streaming.
+- Bots.
+- Playlist manipulation.
+- Repeated automated playback.
+- Fraudulent streaming activity.
+- Copyright infringement.
+- Impersonation of real artists.
+
+The goal is legitimate organic streaming revenue.
+
+Before implementing a provider, verify that its current licensing terms permit the intended commercial use.
+
+Do not assume that commercial-use rights from an AI generator guarantee acceptance by every streaming platform or distributor.
+
+Document uncertainties and restrictions.
+
+---
+
+# 18. Engineering standards
+
+Mandatory requirements:
+
+- Clean architecture.
+- Separation of concerns.
+- Type hints.
+- Pydantic validation.
+- Structured logging.
+- Error handling.
+- Unit tests.
+- Integration tests.
+- Docker support.
+- Docker Compose.
+- Database migrations.
+- Environment-based configuration.
+- API documentation.
+- README with complete setup instructions.
+
+Do not hardcode API keys.
+
+Do not store generated audio inside the database.
+
+Use persistent filesystem storage or object storage with database references.
+
+Make operations idempotent wherever possible.
+
+Implement sensible security practices:
+
+- Validate uploaded files.
+- Restrict file access to authorized application paths.
+- Protect API credentials.
+- Avoid exposing secrets through logs.
+- Validate user inputs.
+- Apply appropriate API access controls.
+
+Do not overengineer the MVP.
+
+---
+
+# 19. Development phases
+
+I want you to actually build this application, not just produce a technical document.
+
+However, work in clearly defined phases.
+
+## Phase 1: Research and architecture
+
+Before coding:
+
+- Evaluate suitable music-generation providers.
+- Identify licensing and commercial restrictions.
+- Compare API costs.
+- Identify technical limitations.
+- Design the architecture.
+- Identify external dependencies.
+- Estimate infrastructure and operating costs.
+- Evaluate the simplest reliable background-task solution.
+- Define the Docker deployment architecture.
+
+Produce:
+
+- `ARCHITECTURE.md`
+- `IMPLEMENTATION_PLAN.md`
+- `PROVIDERS.md`
+- `COST_ESTIMATE.md`
+- `DEPLOYMENT.md`
+
+The documents must contain real research and concrete decisions, not generic descriptions.
+
+Clearly identify any functionality that depends on external API access or credentials.
+
+Wait for my approval before proceeding to implementation.
+
+## Phase 2: MVP implementation
+
+Implement a functioning MVP containing:
+
+1. Artist management.
+2. Music generation provider abstraction.
+3. At least one functioning generation provider.
+4. Batch generation.
+5. Automatic audio processing.
+6. Quality control.
+7. Track listening and approval.
+8. Metadata generation.
+9. Manual artwork upload.
+10. Release management.
+11. Distributor-ready export.
+12. Cost tracking.
+13. Docker-based deployment.
+
+Use mock providers for automated tests, but never present a mocked provider as a functioning production integration.
+
+The MVP must be usable end to end.
+
+## Phase 3: Expansion
+
+Only after the MVP works, consider:
+
+- Additional music-generation providers.
+- Better audio similarity detection.
+- Official distributor integrations.
+- Streaming analytics.
+- Revenue tracking.
+- Advanced batch scheduling.
+- Multiple artist brands.
+- Optional automated marketing material generation.
+
+Prioritize improvements based on actual usefulness.
+
+---
+
+# 20. How I want you to work
+
+I want you to behave like an autonomous engineering partner.
+
+First inspect the existing development environment and available resources.
+
+Then produce the research and architecture documents requested in Phase 1.
+
+Do not start implementation until I approve the architecture and implementation plan.
+
+When implementation is approved:
+
+- Work incrementally.
+- Test every major feature.
+- Keep documentation updated.
+- Maintain a clear record of implementation progress.
+- Report completed work and outstanding issues.
+- Identify blockers early.
+- Never claim a feature works if it has only been mocked or partially implemented.
+
+When making technical decisions, prioritize simplicity, reliability and low operational costs.
+
+Do not introduce technologies simply because they are popular.
+
+If a simpler solution achieves the same result, use the simpler solution.
+
+The ultimate objective is a mostly automated AI music production operation that requires minimal ongoing human intervention and can generate legitimate recurring streaming revenue.
+
+---
+
+# 21. Definition of success
+
+The application should eventually allow me to:
+
+1. Open the dashboard.
+2. Select an artist and a saved production preset.
+3. Start a batch of music generation.
+4. Leave the system running.
+5. Return when processing is complete.
+6. Listen to the generated tracks.
+7. Approve the tracks worth keeping.
+8. Upload album artwork manually.
+9. Prepare a single, EP or album.
+10. Export a complete distributor-ready package.
+11. Upload it to the chosen distributor.
+
+Everything between these steps should be automated wherever doing so is reliable, economically sensible and compliant with provider terms.
+
+I want a system that can run locally or on a modest VPS, uses Docker Compose for deployment, does not require powerful hardware and requires very little maintenance.
+
+**Optimize for a sustainable, low-maintenance side business, not for maximum technical sophistication.**
